@@ -1,6 +1,6 @@
 <template>
   <Mug>
-    <Cold v-if="isIced" />
+    <Cold v-if="props.isIced" />
     <Hot v-else />
     <Contents>
       <template v-slot:top>
@@ -23,6 +23,11 @@
 </template>
 <script setup lang="ts">
 import { computed } from "vue";
+import type {
+  BaseBeverageType,
+  CreamerType,
+  SyrupType,
+} from "../types/beverage";
 import Base from "./Base.vue";
 import Cold from "./Cold.vue";
 import Contents from "./Contents.vue";
@@ -30,11 +35,6 @@ import Creamer from "./Creamer.vue";
 import Hot from "./Hot.vue";
 import Mug from "./Mug.vue";
 import Syrup from "./Syrup.vue";
-import type {
-  BaseBeverageType,
-  CreamerType,
-  SyrupType,
-} from "../types/beverage";
 
 type Props = {
   isIced: boolean;
