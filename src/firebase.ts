@@ -2,13 +2,12 @@ import { getFirestore } from "firebase/firestore";
 import { initializeApp } from "firebase/app";
 
 const firebaseConfig = {
-  //   // COPY this from your Firebase Console
-  //   apiKey: "your-api-key-goes-here",
-  //   authDomain: "your-project-name-here.firebaseapp.com",
-  //   databaseURL: "https://your-project-name-here.firebaseio.com",
-  //   projectId: "your-project-name-here",
-  //   storageBucket: "your-project-name.appspot.com",
-  //   messagingSenderId: "xxxxxxxx",
+  apiKey: "AIzaSyAApcNeOcbSPB31mEn85D-euICXchkCdpo",
+  authDomain: "beverageshop-86a00.firebaseapp.com",
+  projectId: "beverageshop-86a00",
+  storageBucket: "beverageshop-86a00.firebasestorage.app",
+  messagingSenderId: "722976804540",
+  appId: "1:722976804540:web:ef29552d36af705ec10ab9"
 };
 
 const app = initializeApp(firebaseConfig);

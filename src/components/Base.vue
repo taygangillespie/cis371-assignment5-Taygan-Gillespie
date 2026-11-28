@@ -1,14 +1,14 @@
 <template>
-  <div
-    class="baseBeverage"
-    :style="{ backgroundColor: beverageStore.currentBase?.color }"
-  ></div>
+  <div class="baseBeverage" :style="{ backgroundColor: props.selectedBase.color }"></div>
 </template>
-
 <script setup lang="ts">
-import { useBeverageStore } from "../stores/beverageStore";
+import type { BaseBeverageType } from "../types/beverage";
 
-const beverageStore = useBeverageStore();
+type BaseProp = {
+  selectedBase: BaseBeverageType;
+};
+const props = defineProps<BaseProp>();
+
 </script>
 
 <style scoped>

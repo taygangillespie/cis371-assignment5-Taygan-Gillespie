@@ -1,22 +1,27 @@
-import { defineStore } from "pinia";
+import type { User } from "firebase/auth";
+import type {
+  DocumentData,
+  QueryDocumentSnapshot,
+  QuerySnapshot,
+} from "firebase/firestore";
 import {
-  BaseBeverageType,
-  CreamerType,
-  SyrupType,
-  BeverageType,
-} from "../types/beverage";
-import tempretures from "../data/tempretures.json";
-import db from "../firebase.ts";
-import {
+  addDoc,
   collection,
   getDocs,
-  setDoc,
-  doc,
-  QuerySnapshot,
-  QueryDocumentSnapshot,
   onSnapshot,
+  query,
+  where
 } from "firebase/firestore";
-
+import { defineStore } from "pinia";
+import tempretures from "../data/tempretures.json";
+import db from "../firebase.ts";
+import type {
+  BaseBeverageType,
+  BeverageType,
+  CreamerType,
+  SyrupType,
+} from "../types/beverage";
+let unsubscribeBeverages: (() => void) | null = null;
 export const useBeverageStore = defineStore("BeverageStore", {
   state: () => ({
     temps: tempretures,
@@ -30,12 +35,121 @@ export const useBeverageStore = defineStore("BeverageStore", {
     beverages: [] as BeverageType[],
     currentBeverage: null as BeverageType | null,
     currentName: "",
+    user: null as User | null,
   }),
 
-  actions: {
-    init() {},
-    makeBeverage() {},
+actions: {
+  async init() {
+    const baseSnapshot = await getDocs(collection(db, "bases"));
+    this.bases = baseSnapshot.docs.map(
+      (document: QueryDocumentSnapshot<DocumentData>) => document.data() as BaseBeverageType
+    );
 
-    showBeverage() {},
+    const creamerSnapshot = await getDocs(collection(db, "creamers"));
+    this.creamers = creamerSnapshot.docs.map(
+      (document: QueryDocumentSnapshot<DocumentData>) => document.data() as CreamerType
+    );
+
+    const syrupSnapshot = await getDocs(collection(db, "syrups"));
+    this.syrups = syrupSnapshot.docs.map(
+      (document: QueryDocumentSnapshot<DocumentData>) => document.data() as SyrupType
+    );
+    this.currentBase = this.bases[0] ?? null;
+    this.currentCreamer = this.creamers[0] ?? null;
+    this.currentSyrup = this.syrups[0] ?? null;
   },
+
+  setUser(user: User | null) {
+    if (unsubscribeBeverages) {
+      unsubscribeBeverages();
+      unsubscribeBeverages = null;
+    }
+
+    this.user = user;
+    this.beverages = [];
+    this.currentBeverage = null;
+
+    if (!user) return;
+
+    const beverageQuery = query(
+      collection(db, "beverages"),
+      where("userId", "==", user.uid)
+    );
+
+    unsubscribeBeverages = onSnapshot(
+      beverageQuery,
+      (snapshot: QuerySnapshot<DocumentData>) => {
+        this.beverages = snapshot.docs.map((document) => ({
+          ...document.data(),
+          id: document.id,
+        }) as BeverageType);
+
+      const previousId = this.currentBeverage?.id;
+      this.beverages = snapshot.docs.map((document: QueryDocumentSnapshot<DocumentData>) => ({
+        ...document.data(),
+        id: document.id,
+      }) as BeverageType);
+      
+      this.currentBeverage =
+      this.beverages.find((beverage) => beverage.id === previousId) ??
+      this.beverages[0] ??
+      null;
+      },
+      (err: any) => {
+        console.error("Error loading beverages:", err);
+      }
+    );
+  },
+
+  async makeBeverage(): Promise<string> {
+  if (!this.user) {
+    return "No user logged in, please sign in first.";
+  }
+
+  if (
+    !this.currentName.trim() ||
+    !this.currentBase ||
+    !this.currentCreamer ||
+    !this.currentSyrup ||
+    !this.currentTemp
+  ) {
+    return "Please complete all beverage options and the name before making a beverage.";
+  }
+
+  const beverage = {
+    name: this.currentName.trim(),
+    temp: this.currentTemp,
+    base: this.currentBase,
+    creamer: this.currentCreamer,
+    syrup: this.currentSyrup,
+    userId: this.user.uid,
+  };
+  try {
+  const beverageRef = await addDoc(
+    collection(db, "beverages"),
+    beverage
+  );
+
+  this.currentBeverage = {
+    ...beverage,
+    id: beverageRef.id,
+  };
+
+  this.currentName = "";
+
+  return `Beverage ${beverage.name} made successfully!`;
+} catch (error) {
+  console.error("Error making beverage:", error);
+  return "Something went wrong while making your beverage.";
+}
+},
+
+  showBeverage(beverage: BeverageType) {
+    this.currentBeverage = beverage;
+    this.currentTemp = beverage.temp;
+    this.currentBase = beverage.base;
+    this.currentCreamer = beverage.creamer;
+    this.currentSyrup = beverage.syrup;
+  },
+},
 });
