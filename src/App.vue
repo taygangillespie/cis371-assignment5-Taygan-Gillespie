@@ -290,7 +290,18 @@ ul {
   max-width: 1150px;
   margin: 0 auto;
 }
+.make-button {
+  &:disabled {
+    background-color: #c9b6a9;
+    color: #f8f3ef;
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
 
+  &:not(:disabled):hover {
+    background-color: #68402e;
+  }
+}
 #beverage-container {
   text-align: center;
   margin: 35px auto 20px;
